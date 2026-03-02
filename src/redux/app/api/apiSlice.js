@@ -1,17 +1,21 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import Cookies from 'js-cookie';  // N'oubliez pas d'importer Cookies
-
+console.log("BASE URL =", import.meta.env.VITE_BASE_URL);
 const baseQuery = fetchBaseQuery({
-  baseUrl: import.meta.env.VITE_BASE_URL,
+ //baseUrl: import.meta.env.VITE_BASE_URL,
+   baseUrl: import.meta.env.VITE_BASE_URL,
   credentials: 'include',
-  prepareHeaders: (headers) => {
-    const token = Cookies.get('accessToken');
-    if (token) {
-      headers.set('authorization', `Bearer ${token}`);
-    }
-    return headers;
-  },
+prepareHeaders: (headers, { getState }) => {
+  const token = localStorage.getItem("accessToken");
+
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  return headers;
+}
 });
+
 const baseQueryWithReauth = async (args, api, extraOptions) => {
   // console.log(args) // request url, method, body
   // console.log(api) // signal, dispatch, getState()
@@ -25,8 +29,6 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
     const refreshResult = await baseQuery('/auth/refresh', api, extraOptions);
     if (refreshResult?.data) {
       const { accessToken } = refreshResult.data;
-      Cookies.set('accessToken', accessToken);
-      result = await baseQuery(args, api, extraOptions);
     } else {
       if (refreshResult?.error?.status === 403) {
         refreshResult.error.data.message = 'Your login has expired.';
